@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Геометрія шаурми — Давид Кацович, 11-УФ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0a09;
+      --bg-elev: #12110f;
+      --ink: #f4eee4;
+      --muted: #8a8277;
+      --line: rgba(244, 238, 228, 0.12);
+      --line-strong: rgba(244, 238, 228, 0.26);
+      --accent: #ff4d1c;
+      --gold: #eab364;
+      --mint: #34d399;
+      --font-display: 'Unbounded', system-ui, sans-serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Manrope', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .frame-lines {
+      position: fixed;
+      inset: 14px;
+      border: 1px solid var(--line);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .frame-meta {
+      position: fixed;
+      top: 22px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: rgba(244, 238, 228, 0.42);
+      pointer-events: none;
+      z-index: 5;
+      text-transform: uppercase;
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      background: var(--accent);
+      width: 20%;
+      z-index: 30;
+      transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .deck {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 100dvh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 14px;
+      padding: clamp(44px, 5.5vh, 64px) clamp(24px, 4.5vw, 72px) 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1440px;
+      margin: auto;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .slide.active .reveal { opacity: 1; transform: translateY(0); }
+    .slide.active .d1 { transition-delay: 0.04s; }
+    .slide.active .d2 { transition-delay: 0.12s; }
+    .slide.active .d3 { transition-delay: 0.2s; }
+    .slide.active .d4 { transition-delay: 0.28s; }
+
+    /* Typography */
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kicker::before {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5.6vw, 5.3rem);
+      font-weight: 800;
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      margin: 0 0 24px;
+      text-transform: uppercase;
+    }
+
+    .hero-title .serif-it {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      text-transform: lowercase;
+      font-size: 1.2em;
+      color: var(--gold);
+      letter-spacing: -0.02em;
+      display: inline-block;
+      padding-right: 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 3.2vw, 2.85rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px;
+    }
+
+    .section-title .serif-it {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 1.2em;
+      color: var(--gold);
+    }
+
+    .lead {
+      font-size: clamp(0.98rem, 1.22vw, 1.14rem);
+      line-height: 1.62;
+      color: #bdb4a7;
+      max-width: 580px;
+      margin: 0 0 26px;
+    }
+
+    .btn-sharp {
+      appearance: none;
+      background: var(--ink);
+      color: var(--bg);
+      border: 1px solid var(--ink);
+      padding: 15px 28px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      transition: background 0.25s, color 0.25s, transform 0.2s;
+    }
+
+    .btn-sharp:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: clamp(28px, 5vw, 76px);
+      align-items: center;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: clamp(24px, 4.5vw, 64px);
+      align-items: center;
+    }
+
+    /* Slide 1 Photo */
+    .photo-tilt-wrap { perspective: 1100px; }
+
+    .photo-frame {
+      position: relative;
+      border: 1px solid var(--line-strong);
+      padding: 14px;
+      background: var(--bg-elev);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
+    }
+
+    .photo-crop { position: relative; overflow: hidden; }
+
+    .photo-crop img {
+      width: 100%;
+      height: clamp(280px, 54vh, 520px);
+      object-fit: cover;
+      object-position: center 42%;
+      display: block;
+      filter: contrast(1.06) saturate(0.96);
+      transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .photo-frame:hover .photo-crop img { transform: scale(1.04); }
+
+    .photo-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .photo-meta strong { color: var(--ink); }
+
+    .corner {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-color: var(--accent);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .c-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .c-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+    .c-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+    .c-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .upload-trigger {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 36px;
+      height: 36px;
+      background: rgba(11, 10, 9, 0.84);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.25s, border-color 0.25s;
+    }
+
+    .photo-frame:hover .upload-trigger { opacity: 1; }
+    .upload-trigger:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Slide 2 3D Stage */
+    .cad-stage {
+      border: 1px solid var(--line-strong);
+      background:
+        linear-gradient(rgba(244,238,228,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244,238,228,0.035) 1px, transparent 1px),
+        var(--bg-elev);
+      background-size: 32px 32px;
+      position: relative;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cad-top-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+
+    .cad-tabs {
+      flex: 1;
+      display: flex;
+      border: 1px solid var(--line-strong);
+    }
+
+    .cad-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line);
+      color: var(--muted);
+      padding: 10px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .cad-tab:last-child { border-right: none; }
+    .cad-tab:hover { color: var(--ink); }
+    .cad-tab.active {
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 700;
+    }
+
+    .wire-btn {
+      background: transparent;
+      border: 1px solid var(--line-strong);
+      color: var(--muted);
+      padding: 0 14px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .wire-btn.on {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 77, 28, 0.1);
+    }
+
+    canvas#cyl3d {
+      width: 100%;
+      height: clamp(320px, 50vh, 490px);
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas#cyl3d:active { cursor: grabbing; }
+
+    .cad-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: 6px;
+    }
+
+    .spec-list {
+      border-top: 1px solid var(--line-strong);
+      margin-top: 22px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 16px;
+    }
+
+    .spec-key {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .spec-val {
+      font-family: var(--font-serif);
+      font-size: 1.48rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: right;
+    }
+
+    /* Slide 3: Clear Problem Statement + Goals + Compact Params */
+    .blueprint-box {
+      border: 1px solid var(--line-strong);
+      background:
+        linear-gradient(rgba(244,238,228,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244,238,228,0.025) 1px, transparent 1px),
+        var(--bg-elev);
+      background-size: 26px 26px;
+      padding: 24px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .task-goals {
+      border-top: 1px solid var(--line-strong);
+      margin: 16px 0 18px;
+    }
+
+    .goal-item {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 12px;
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.96rem;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .goal-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .goal-item span strong { color: var(--gold); }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-top: 1px solid var(--line-strong);
+      border-left: 1px solid var(--line-strong);
+      background: var(--bg-elev);
+    }
+
+    .param-cell {
+      padding: 11px 14px;
+      border-right: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .param-cell small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 3px;
+    }
+
+    .param-cell strong {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    /* Slide 4: Calculation Ledger */
+    .ledger {
+      border-top: 2px solid var(--ink);
+      margin-top: 18px;
+    }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 72px 1.35fr 0.65fr;
+      gap: 20px;
+      align-items: center;
+      padding: 18px 8px;
+      border-bottom: 1px solid var(--line);
+      transition: background 0.2s;
+    }
+
+    .ledger-row:hover { background: rgba(244, 238, 228, 0.03); }
+
+    .ledger-idx {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .ledger-desc strong {
+      display: block;
+      font-size: 1.02rem;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    .ledger-math {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #bdb4a7;
+    }
+
+    .ledger-res {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 2.3vw, 2.1rem);
+      font-weight: 700;
+      text-align: right;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .answer-strip {
+      margin-top: 20px;
+      background: var(--accent);
+      color: #fff;
+      padding: 18px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .answer-strip span {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .answer-strip strong { font-size: 1.04rem; font-weight: 700; }
+
+    /* Slide 5: Hardware Console */
+    .console {
+      border: 1px solid var(--line-strong);
+      background: var(--bg-elev);
+      padding: clamp(20px, 2.6vw, 32px);
+      position: relative;
+    }
+
+    .console-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+
+    .preset-group { display: flex; border: 1px solid var(--line-strong); }
+
+    .preset-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line-strong);
+      color: var(--muted);
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .preset-btn:last-child { border-right: none; }
+    .preset-btn.active { background: var(--accent); color: #fff; font-weight: 700; }
+
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1fr 220px 1.15fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .fader { margin-bottom: 16px; }
+    .fader:last-child { margin-bottom: 0; }
+
+    .fader-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+
+    .fader-head strong { color: var(--ink); font-size: 0.88rem; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--line-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 22px;
+      background: var(--accent);
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scaleY(1.15); }
+
+    .live-preview-box {
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.28);
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+
+    .readout-cell {
+      padding: 18px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .readout-cell small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .readout-cell strong {
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 1.8vw, 1.55rem);
+      font-variant-numeric: tabular-nums;
+      display: block;
+    }
+
+    .delta-tag {
+      display: inline-block;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--gold);
+    }
+
+    /* Bottom Controls */
+    .controls-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .ctrl-btn {
+      width: 44px;
+      height: 40px;
+      border: none;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .ctrl-btn:last-child { border-right: none; }
+    .ctrl-btn:hover:not(:disabled) { background: var(--accent); color: #fff; }
+    .ctrl-btn:disabled { opacity: 0.25; cursor: default; }
+
+    .slide-counter {
+      padding: 0 18px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      border-right: 1px solid var(--line);
+      height: 40px;
+      display: flex;
+      align-items: center;
+      user-select: none;
+    }
+
+    @media (max-width: 1024px) {
+      .console-grid { grid-template-columns: 1fr; }
+      .live-preview-box { height: 170px; }
+    }
+
+    @media (max-width: 860px) {
+      .frame-lines { inset: 8px; }
+      .frame-meta { display: none; }
+      .slide { inset: 8px; padding: 20px 16px 86px; align-items: flex-start; }
+      .hero-grid, .split-grid { grid-template-columns: 1fr; }
+      .ledger-row { grid-template-columns: 42px 1fr; gap: 10px; }
+      .ledger-res { grid-column: 2; text-align: left; }
+    }
+
+    /* Landscape A4 PDF Export */
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+
+    @media print {
+      :root {
+        --bg: #ffffff;
+        --bg-elev: #faf8f5;
+        --ink: #141311;
+        --muted: #5a554e;
+        --line: rgba(20, 19, 17, 0.18);
+        --line-strong: rgba(20, 19, 17, 0.35);
+        --gold: #a15506;
+        --mint: #047857;
+      }
+      html, body {
+        height: auto;
+        overflow: visible;
+        background: #ffffff !important;
+        color: #141311 !important;
+      }
+      .grain, .frame-lines, .frame-meta, .progress-bar, .controls-bar, .no-print, .upload-trigger {
+        display: none !important;
+      }
+      .deck { height: auto !important; }
+      .slide {
+        position: static !important;
+        inset: 0 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        padding: 16px 24px !important;
+        height: 185mm !important;
+        min-height: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        overflow: hidden !important;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .photo-crop img { height: 118mm !important; }
+      canvas#cyl3d { height: 110mm !important; }
+      .answer-strip { color: #ffffff !important; background: #141311 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain"></div>
+  <div class="frame-lines"></div>
+  <div class="frame-meta">
+    <span>Давид Кацович · 11-УФ</span>
+    <span>Тіла обертання · Циліндр</span>
+  </div>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <main class="deck">
+
+    <!-- SLIDE 1: HERO -->
+    <section class="slide active">
+      <div class="slide-inner hero-grid">
+        <div>
+          <span class="kicker reveal d1">Давид Кацович · 11-УФ</span>
+          <h1 class="hero-title reveal d2">
+            Геометрія<br><span class="serif-it">ідеальної</span><br>шаурми
+          </h1>
+          <p class="lead reveal d3">
+            Беремо звичайну шаурму у формі циліндра та через площі її поверхонь розраховуємо точні витрати лаваша й фольги на 100 порцій.
+          </p>
+          <button class="btn-sharp reveal d4 no-print" onclick="nextSlide()">
+            Далі
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+        </div>
+
+        <div class="photo-tilt-wrap reveal d3">
+          <div class="photo-frame" id="tiltFrame">
+            <div class="corner c-tl"></div><div class="corner c-tr"></div>
+            <div class="corner c-bl"></div><div class="corner c-br"></div>
+            <div class="photo-crop">
+              <img
+                id="shawarmaPhoto"
+                src="https://images.unsplash.com/photo-1760888548893-bc2f7e09e972?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+                alt="Загорнута шаурма"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://upload.wikimedia.org/wikipedia/commons/a/a1/%D0%A8%D0%B0%D1%83%D1%80%D0%BC%D0%B0_%D0%B2_%D0%BB%D0%B0%D0%B2%D0%B0%D1%88%D0%B5_%D1%81%D1%80%D0%B0%D0%B2%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5_1.jpg';}else{this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%2312110f%22/><text x=%2250%25%22 y=%2248%25%22 fill=%22%23eab364%22 font-family=%22monospace%22 font-size=%2218%22 text-anchor=%22middle%22>ДОДАЙТЕ ВЛАСНЕ ФОТО</text><text x=%2250%25%22 y=%2257%25%22 fill=%22%238a8277%22 font-family=%22monospace%22 font-size=%2212%22 text-anchor=%22middle%22>іконка камери у правому верхньому куті</text></svg>';}"
+              />
+            </div>
+            <div class="photo-meta">
+              <span><strong>Шаурма в лаваші</strong></span>
+              <span>h = 24 см · d = 7 см</span>
+            </div>
+            <label class="upload-trigger no-print" title="Підставити інше фото">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <input type="file" accept="image/*" hidden onchange="loadLocalImage(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: 3D MODEL -->
+    <section class="slide">
+      <div class="slide-inner split-grid">
+        <div class="cad-stage reveal d1">
+          <div class="corner c-tl"></div><div class="corner c-br"></div>
+          <div class="cad-top-bar no-print">
+            <div class="cad-tabs">
+              <button class="cad-tab active" onclick="setMode('lavash', this)">01 / Лаваш</button>
+              <button class="cad-tab" onclick="setMode('foil', this)">02 / Фольга</button>
+              <button class="cad-tab" onclick="setMode('net', this)">03 / Розгортка</button>
+            </div>
+            <button class="wire-btn" id="wireBtn" onclick="toggleWire()" title="Показати сітку">Сітка</button>
+          </div>
+          <canvas id="cyl3d"></canvas>
+          <div class="cad-footer">
+            <span id="cadStatus">Бічна поверхня · 527,52 см²</span>
+            <span class="no-print">Потягни, щоб покрутити</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="kicker reveal d1">Геометрія</span>
+          <h2 class="section-title reveal d2">Прямий круговий <span class="serif-it">циліндр</span></h2>
+          <p class="lead reveal d3" style="margin-bottom:8px;">
+            Щільно скручена шаурма — це прямий круговий циліндр, утворений обертанням прямокутника навколо осі O₁O. Лаваш дає бічну поверхню, а фольга накриває всю повну поверхню разом із двома торцями.
+          </p>
+
+          <div class="spec-list reveal d4">
+            <div class="spec-row">
+              <span class="spec-key">Радіус основи</span>
+              <span class="spec-val">R = d / 2</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Площа торця (круга)</span>
+              <span class="spec-val">S<sub>осн</sub> = πR²</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Бічна поверхня (лаваш)</span>
+              <span class="spec-val">S<sub>біч</sub> = 2πRh</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Повна поверхня (фольга)</span>
+              <span class="spec-val">S<sub>повн</sub> = S<sub>біч</sub> + 2S<sub>осн</sub></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: CLEAR PROBLEM STATEMENT & SCHEMATIC -->
+    <section class="slide">
+      <div class="slide-inner split-grid">
+        <div class="blueprint-box reveal d1">
+          <div class="corner c-tl"></div><div class="corner c-tr"></div>
+          <div class="corner c-bl"></div><div class="corner c-br"></div>
+          <svg viewBox="0 0 380 315" width="100%" style="max-width:440px;">
+            <defs>
+              <pattern id="hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(234,179,100,0.3)" stroke-width="1.2" />
+              </pattern>
+              <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(234,179,100,0.06)" />
+                <stop offset="45%" stop-color="rgba(234,179,100,0.22)" />
+                <stop offset="100%" stop-color="rgba(234,179,100,0.05)" />
+              </linearGradient>
+            </defs>
+
+            <path d="M 134 46 L 134 252 A 41 14 0 0 0 216 252 L 216 46 Z" fill="url(#bodyFill)" stroke="var(--ink)" stroke-width="1.5" />
+            <path d="M 134 252 A 41 14 0 0 1 216 252" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4,4" />
+            <ellipse cx="175" cy="46" rx="41" ry="14" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5" />
+
+            <line x1="175" y1="16" x2="175" y2="278" stroke="#ff4d1c" stroke-width="1.2" stroke-dasharray="8,4,2,4" />
+            <circle cx="175" cy="46" r="2.6" fill="#ff4d1c" />
+            <circle cx="175" cy="252" r="2.6" fill="#ff4d1c" />
+            <text x="163" y="38" fill="var(--muted)" font-family="monospace" font-size="11">O₁</text>
+            <text x="165" y="268" fill="var(--muted)" font-family="monospace" font-size="11">O</text>
+
+            <line x1="175" y1="46" x2="216" y2="46" stroke="#eab364" stroke-width="1.8" />
+            <line x1="196" y1="46" x2="224" y2="22" stroke="#eab364" stroke-width="1" stroke-dasharray="2,2" />
+            <text x="228" y="25" fill="#eab364" font-family="monospace" font-size="11" font-weight="bold">R = 3,5 см</text>
+
+            <line x1="134" y1="286" x2="216" y2="286" stroke="var(--ink)" stroke-width="1.2" />
+            <line x1="134" y1="258" x2="134" y2="294" stroke="var(--muted)" stroke-width="1" />
+            <line x1="216" y1="258" x2="216" y2="294" stroke="var(--muted)" stroke-width="1" />
+            <line x1="129" y1="291" x2="139" y2="281" stroke="#ff4d1c" stroke-width="1.8" />
+            <line x1="211" y1="291" x2="221" y2="281" stroke="#ff4d1c" stroke-width="1.8" />
+            <text x="175" y="305" fill="var(--ink)" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">d = 7 см</text>
+
+            <line x1="254" y1="46" x2="254" y2="252" stroke="var(--ink)" stroke-width="1.2" />
+            <line x1="222" y1="46" x2="262" y2="46" stroke="var(--muted)" stroke-width="1" />
+            <line x1="222" y1="252" x2="262" y2="252" stroke="var(--muted)" stroke-width="1" />
+            <line x1="249" y1="51" x2="259" y2="41" stroke="#ff4d1c" stroke-width="1.8" />
+            <line x1="249" y1="257" x2="259" y2="247" stroke="#ff4d1c" stroke-width="1.8" />
+            <text x="268" y="153" fill="var(--ink)" font-family="monospace" font-size="12" font-weight="bold">h = 24 см</text>
+          </svg>
+        </div>
+
+        <div>
+          <span class="kicker reveal d1">Суть задачі</span>
+          <h2 class="section-title reveal d2">Скільки піде <span class="serif-it">лаваша й фольги</span></h2>
+          <p class="lead reveal d3" style="margin-bottom:14px;">
+            Кафе щодня продає <strong>100 шаурм</strong> у формі циліндра. Щоб закрутити начинку, лаваш іде лише по колу — це <strong>бічна поверхня</strong>. А щоб страва не протікала з боків, її повністю пакують у фольгу, закриваючи і боки, і обидва торці — це вже <strong>повна поверхня</strong> (плюс 15% запасу на підгин).
+          </p>
+
+          <div class="task-goals reveal d3">
+            <div class="goal-item">
+              <span class="goal-num">01</span>
+              <span>Знайти площу лаваша на 1 порцію — <strong>S<sub>біч</sub></strong></span>
+            </div>
+            <div class="goal-item">
+              <span class="goal-num">02</span>
+              <span>Знайти повну площу однієї шаурми — <strong>S<sub>повн</sub></strong></span>
+            </div>
+            <div class="goal-item">
+              <span class="goal-num">03</span>
+              <span>Порахувати, скільки рулонів фольги треба на 100 порцій (+15% запас)</span>
+            </div>
+          </div>
+
+          <div class="param-grid reveal d4">
+            <div class="param-cell">
+              <small>Довжина / Діаметр</small>
+              <strong>h = 24 см · d = 7 см</strong>
+            </div>
+            <div class="param-cell">
+              <small>Денний план / Запас</small>
+              <strong>100 шт · +15% (×1,15)</strong>
+            </div>
+            <div class="param-cell">
+              <small>1 рулон фольги</small>
+              <strong>0,3 м × 10 м = 3 м²</strong>
+            </div>
+            <div class="param-cell">
+              <small>Округлення числа π</small>
+              <strong>π ≈ 3,14</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: SOLUTION -->
+    <section class="slide">
+      <div class="slide-inner">
+        <span class="kicker reveal d1">Розв'язання (π ≈ 3,14)</span>
+        <h2 class="section-title reveal d2" style="margin-bottom:14px;">Хід <span class="serif-it">обчислень</span></h2>
+
+        <div class="ledger reveal d3">
+          <div class="ledger-row">
+            <div class="ledger-idx">01</div>
+            <div class="ledger-desc">
+              <strong>Радіус основи та площа бічної поверхні (лаваш)</strong>
+              <div class="ledger-math">R = 7 / 2 = 3,5 см &nbsp;|&nbsp; S<sub>біч</sub> = 2 · π · 3,5 · 24 = 168π</div>
+            </div>
+            <div class="ledger-res">527,52 см²</div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-idx">02</div>
+            <div class="ledger-desc">
+              <strong>Торці та площа повної поверхні однієї порції</strong>
+              <div class="ledger-math">S<sub>осн</sub> = π · 3,5² ≈ 38,465 см² &nbsp;|&nbsp; S<sub>повн</sub> = 527,52 + 2 · 38,465 = 192,5π</div>
+            </div>
+            <div class="ledger-res">604,45 см²</div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-idx">03</div>
+            <div class="ledger-desc">
+              <strong>Витрата фольги на 100 порцій (+15% на підгин)</strong>
+              <div class="ledger-math">S<sub>1</sub> = 604,45 · 1,15 ≈ 695,12 см² &nbsp;|&nbsp; S<sub>100</sub> = 69 512 см²</div>
+            </div>
+            <div class="ledger-res">6,95 м²</div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-idx">04</div>
+            <div class="ledger-desc">
+              <strong>Необхідна кількість рулонів фольги (по 3 м² кожен)</strong>
+              <div class="ledger-math">N = 6,95 / 3 ≈ 2,32 рулона → округлення в більший бік</div>
+            </div>
+            <div class="ledger-res" style="color:var(--mint);">3 рулони</div>
+          </div>
+        </div>
+
+        <div class="answer-strip reveal d4">
+          <span>Відповідь</span>
+          <strong>Лаваш: 527,52 см² &nbsp;·&nbsp; Повна поверхня: 604,45 см² &nbsp;·&nbsp; На зміну: 6,95 м² (3 рулони)</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: CONCLUSION & SIMULATOR -->
+    <section class="slide">
+      <div class="slide-inner">
+        <span class="kicker reveal d1">Висновок</span>
+        <h2 class="section-title reveal d2">Два сантиметри діаметра — <span class="serif-it">плюс 33%</span> витрат</h2>
+        <p class="lead reveal d3" style="max-width:920px; margin-bottom:20px;">
+          Два зайві сантиметри в діаметрі роблять порцію візуально трохи товщою, але площа повної поверхні стрибає з 604,5 до 805,4 см² (+33,2%). На великих обсягах прості формули циліндра реально рятують від зайвих витрат на пакування.
+        </p>
+
+        <div class="console reveal d4">
+          <div class="corner c-tl"></div><div class="corner c-tr"></div>
+          <div class="corner c-bl"></div><div class="corner c-br"></div>
+
+          <div class="console-top">
+            <span style="font-family:var(--font-mono); font-size:0.8rem; letter-spacing:0.06em; color:var(--gold); text-transform:uppercase;">
+              Калькулятор партії
+            </span>
+            <div class="preset-group no-print">
+              <button class="preset-btn" onclick="applyPreset(18, 6, 100, this)">Міні 18×6</button>
+              <button class="preset-btn active" onclick="applyPreset(24, 7, 100, this)">Стандарт 24×7</button>
+              <button class="preset-btn" onclick="applyPreset(28, 9, 100, this)">XXL 28×9</button>
+            </div>
+          </div>
+
+          <div class="console-grid">
+            <div>
+              <div class="fader">
+                <div class="fader-head"><span>Довжина (h)</span><strong id="valH">24 см</strong></div>
+                <input type="range" id="rangeH" min="16" max="32" step="1" value="24" oninput="updateSim()" onpointerup="this.blur()" />
+              </div>
+              <div class="fader">
+                <div class="fader-head"><span>Діаметр (d)</span><strong id="valD">7 см</strong></div>
+                <input type="range" id="rangeD" min="5" max="11" step="0.5" value="7" oninput="updateSim()" onpointerup="this.blur()" />
+              </div>
+              <div class="fader">
+                <div class="fader-head"><span>Порцій на день</span><strong id="valN">100 шт</strong></div>
+                <input type="range" id="rangeN" min="20" max="400" step="10" value="100" oninput="updateSim()" onpointerup="this.blur()" />
+              </div>
+              <div class="fader">
+                <div class="fader-head"><span>Запас на підгин</span><strong id="valP">15%</strong></div>
+                <input type="range" id="rangeP" min="0" max="30" step="5" value="15" oninput="updateSim()" onpointerup="this.blur()" />
+              </div>
+            </div>
+
+            <div class="live-preview-box">
+              <svg id="liveSilhouette" viewBox="0 0 140 175" width="100%" height="155">
+                <line x1="70" y1="8" x2="70" y2="167" stroke="#ff4d1c" stroke-width="1" stroke-dasharray="4,3" opacity="0.7" />
+                <path id="silBody" d="" fill="rgba(234,179,100,0.16)" stroke="#f4eee4" stroke-width="1.4" />
+                <ellipse id="silTop" cx="70" cy="30" rx="18" ry="6" fill="rgba(234,179,100,0.3)" stroke="#f4eee4" stroke-width="1.4" />
+                <path id="silBot" d="" fill="none" stroke="rgba(244,238,228,0.35)" stroke-width="1" stroke-dasharray="3,3" />
+              </svg>
+              <span id="silTag" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--muted);">24 × 7 см</span>
+            </div>
+
+            <div class="readouts">
+              <div class="readout-cell">
+                <small>S біч (лаваш)</small>
+                <strong id="outSlat" style="color:var(--gold);">527.5 см²</strong>
+              </div>
+              <div class="readout-cell">
+                <small>S повн (1 шт)</small>
+                <strong id="outStot" style="color:var(--gold);">604.5 см²</strong>
+                <span class="delta-tag" id="outDelta">0.0% до стандарту</span>
+              </div>
+              <div class="readout-cell">
+                <small>Фольга за день</small>
+                <strong id="outAreaM2">6.95 м²</strong>
+              </div>
+              <div class="readout-cell">
+                <small>Закупівля (по 3 м²)</small>
+                <strong id="outRolls" style="color:var(--mint);">3 рул.</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MINIMAL CONTROLS -->
+  <div class="controls-bar no-print">
+    <button class="ctrl-btn" id="prevBtn" onclick="prevSlide()" title="Назад (←)">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <div class="slide-counter" id="slideCounter">01 / 05</div>
+    <button class="ctrl-btn" id="nextBtn" onclick="nextSlide()" title="Далі (→)">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <button class="ctrl-btn" onclick="window.print()" title="Експорт у PDF">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('slideCounter');
+    const progressBar = document.getElementById('progressBar');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    let current = 0;
+
+    function goToSlide(idx) {
+      if (idx < 0 || idx >= slides.length) return;
+      slides[current].classList.remove('active');
+      current = idx;
+      slides[current].classList.add('active');
+      counter.textContent = `0${current + 1} / 0${slides.length}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+      if (current === 1) setTimeout(resizeCanvas, 20);
+    }
+
+    function nextSlide() { goToSlide(current + 1); }
+    function prevSlide() { goToSlide(current - 1); }
+    goToSlide(0);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    let tx = 0, ty = 0;
+    document.addEventListener('touchstart', (e) => {
+      if (e.target.closest('#cyl3d') || e.target.tagName === 'INPUT') return;
+      tx = e.changedTouches[0].clientX;
+      ty = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!tx) return;
+      const dx = e.changedTouches[0].clientX - tx;
+      const dy = e.changedTouches[0].clientY - ty;
+      tx = 0;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        dx < 0 ? nextSlide() : prevSlide();
+      }
+    }, { passive: true });
+
+    const tiltFrame = document.getElementById('tiltFrame');
+    if (tiltFrame) {
+      tiltFrame.addEventListener('mousemove', (e) => {
+        const r = tiltFrame.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        tiltFrame.style.transform = `rotateY(${px * 9}deg) rotateX(${-py * 9}deg)`;
+      });
+      tiltFrame.addEventListener('mouseleave', () => {
+        tiltFrame.style.transform = 'rotateY(0deg) rotateX(0deg)';
+      });
+    }
+
+    function loadLocalImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => { document.getElementById('shawarmaPhoto').src = e.target.result; };
+      reader.readAsDataURL(file);
+    }
+
+    const STD_AREA = 604.45;
+    function updateSim() {
+      const h = parseFloat(document.getElementById('rangeH').value);
+      const d = parseFloat(document.getElementById('rangeD').value);
+      const n = parseInt(document.getElementById('rangeN').value, 10);
+      const p = parseInt(document.getElementById('rangeP').value, 10);
+
+      document.getElementById('valH').textContent = h + ' см';
+      document.getElementById('valD').textContent = d + ' см';
+      document.getElementById('valN').textContent = n + ' шт';
+      document.getElementById('valP').textContent = p + '%';
+
+      const R = d / 2;
+      const pi = 3.14;
+      const sLat = 2 * pi * R * h;
+      const sBase = pi * R * R;
+      const sTot = sLat + 2 * sBase;
+
+      const totalM2 = (sTot * (1 + p / 100) * n) / 10000;
+      const rolls = Math.ceil(totalM2 / 3);
+      const delta = ((sTot - STD_AREA) / STD_AREA) * 100;
+
+      document.getElementById('outSlat').textContent = sLat.toFixed(1) + ' см²';
+      document.getElementById('outStot').textContent = sTot.toFixed(1) + ' см²';
+      document.getElementById('outAreaM2').textContent = totalM2.toFixed(2) + ' м²';
+      document.getElementById('outRolls').textContent = rolls + ' рул.';
+
+      const deltaEl = document.getElementById('outDelta');
+      const sign = delta > 0.1 ? '+' : '';
+      deltaEl.textContent = `${sign}${delta.toFixed(1)}% до стандарту`;
+      deltaEl.style.color = delta > 1 ? 'var(--accent)' : (delta < -1 ? 'var(--mint)' : 'var(--muted)');
+
+      const pxH = h * 4.1;
+      const rx = d * 2.8;
+      const ry = Math.max(4, rx * 0.32);
+      const topY = 87.5 - pxH / 2;
+      const botY = 87.5 + pxH / 2;
+      const leftX = 70 - rx;
+      const rightX = 70 + rx;
+
+      document.getElementById('silBody').setAttribute(
+        'd', `M ${leftX} ${topY} L ${leftX} ${botY} A ${rx} ${ry} 0 0 0 ${rightX} ${botY} L ${rightX} ${topY} Z`
+      );
+      document.getElementById('silTop').setAttribute('cy', topY);
+      document.getElementById('silTop').setAttribute('rx', rx);
+      document.getElementById('silTop').setAttribute('ry', ry);
+      document.getElementById('silBot').setAttribute(
+        'd', `M ${leftX} ${botY} A ${rx} ${ry} 0 0 1 ${rightX} ${botY}`
+      );
+      document.getElementById('silTag').textContent = `${h} × ${d} см`;
+    }
+
+    function applyPreset(h, d, n, btn) {
+      document.getElementById('rangeH').value = h;
+      document.getElementById('rangeD').value = d;
+      document.getElementById('rangeN').value = n;
+      btn.parentElement.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateSim();
+    }
+
+    updateSim();
+
+    const canvas = document.getElementById('cyl3d');
+    const ctx = canvas.getContext('2d');
+    let cw = 560, ch = 420;
+    let mode = 'lavash';
+    let wireframe = false;
+    let unfoldT = 0, targetUnfold = 0;
+    let rotX = 0.34, rotY = 0.55;
+    let velX = 0, velY = 0.0045;
+    let isDragging = false, lastX = 0, lastY = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 40 && rect.height > 40) {
+        cw = rect.width;
+        ch = rect.height;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function toggleWire() {
+      wireframe = !wireframe;
+      document.getElementById('wireBtn').classList.toggle('on', wireframe);
+    }
+
+    function setMode(newMode, btn) {
+      mode = newMode;
+      btn.parentElement.querySelectorAll('.cad-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      targetUnfold = newMode === 'net' ? 1 : 0;
+      document.getElementById('cadStatus').textContent =
+        newMode === 'lavash' ? 'Бічна поверхня · 527,52 см²' :
+        newMode === 'foil'   ? 'Повна поверхня · 604,45 см²' :
+                               'Розгортка · 2πR × h + 2πR²';
+      if (newMode === 'net') { velX = 0; velY = 0; }
+      else { velY = 0.0045; }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      velX = 0; velY = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      velY = dx * 0.011;
+      velX = dy * 0.011;
+      rotY += velY;
+      rotX = Math.max(-1.25, Math.min(1.25, rotX + velX));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener('pointerup', () => { isDragging = false; });
+
+    function getBaseScale() {
+      return Math.min(cw / 420, ch / 390);
+    }
+
+    function project(x, y, z) {
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const baseScale = getBaseScale();
+      const fov = 620;
+      const persp = fov / (fov + z2 + 200);
+      return {
+        x: cw / 2 + x1 * persp * baseScale,
+        y: ch / 2 + y2 * persp * baseScale,
+        z: z2
+      };
+    }
+
+    function draw3D() {
+      ctx.clearRect(0, 0, cw, ch);
+
+      ctx.strokeStyle = 'rgba(244, 238, 228, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cw / 2 - 18, ch / 2); ctx.lineTo(cw / 2 + 18, ch / 2);
+      ctx.moveTo(cw / 2, ch / 2 - 18); ctx.lineTo(cw / 2, ch / 2 + 18);
+      ctx.stroke();
+
+      const t = unfoldT;
+      const R0 = 26;
+      const H = 178;
+      const halfH = H / 2;
+      const segs = 36;
+
+      const thetaMax = Math.max(0.002, Math.PI * 2 * (1 - t));
+      const Rcurr = (Math.PI * 2 * R0) / thetaMax;
+      const zSeam = R0 * (1 - t);
+
+      const topRing = [];
+      const botRing = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs - 0.5;
+        const alpha = u * thetaMax;
+        const x = Rcurr * Math.sin(alpha);
+        const z = Rcurr * (Math.cos(alpha) - 1) + zSeam;
+        topRing.push(project(x, -halfH, z));
+        botRing.push(project(x, halfH, z));
+      }
+
+      const faces = [];
+      const isFoil = (mode === 'foil');
+
+      for (let i = 0; i < segs; i++) {
+        const p1 = topRing[i], p2 = topRing[i + 1];
+        const p3 = botRing[i + 1], p4 = botRing[i];
+        const avgZ = (p1.z + p2.z + p3.z + p4.z) / 4;
+
+        const uMid = (i + 0.5) / segs - 0.5;
+        const angle = uMid * thetaMax + rotY;
+        const light = 0.48 + 0.52 * Math.sin(angle);
+        const sear = (i % 6 === 0);
+
+        let fill;
+        if (wireframe) {
+          fill = 'rgba(20, 18, 16, 0.38)';
+        } else if (isFoil) {
+          const facet = (i % 2 === 0 ? 14 : -10);
+          const v = Math.min(255, Math.max(85, Math.floor(142 + light * 94 + facet)));
+          fill = `rgb(${v}, ${v + 3}, ${v + 8})`;
+        } else {
+          const rC = Math.floor((sear ? 158 : 206) + light * 42);
+          const gC = Math.floor((sear ? 96 : 144) + light * 38);
+          const bC = Math.floor((sear ? 42 : 70) + light * 24);
+          fill = `rgb(${rC}, ${gC}, ${bC})`;
+        }
+
+        faces.push({
+          pts: [p1, p2, p3, p4],
+          z: avgZ,
+          fill,
+          stroke: wireframe
+            ? 'rgba(234, 179, 100, 0.65)'
+            : (t > 0.12 ? 'rgba(255, 77, 28, 0.32)' : (isFoil ? 'rgba(255,255,255,0.22)' : 'rgba(90,50,20,0.2)'))
+        });
+      }
+
+      function buildCap(yBase, beta) {
+        const pts = [];
+        for (let i = 0; i < segs; i++) {
+          const phi = (i / segs) * Math.PI * 2;
+          const dx = R0 * Math.sin(phi);
+          const dz0 = R0 * (Math.cos(phi) - 1);
+          pts.push(project(dx, yBase - dz0 * Math.sin(beta), zSeam + dz0 * Math.cos(beta)));
+        }
+        return pts;
+      }
+
+      const topCap = buildCap(-halfH, -t * Math.PI / 2);
+      const botCap = buildCap(halfH, t * Math.PI / 2);
+
+      faces.push({
+        pts: topCap,
+        z: topCap.reduce((s, p) => s + p.z, 0) / topCap.length,
+        fill: wireframe ? 'rgba(255,77,28,0.14)' : (isFoil ? '#d8dce2' : '#9c622d'),
+        stroke: '#ff4d1c'
+      });
+
+      faces.push({
+        pts: botCap,
+        z: botCap.reduce((s, p) => s + p.z, 0) / botCap.length,
+        fill: wireframe ? 'rgba(255,77,28,0.1)' : (isFoil ? '#9fa5ad' : '#73441b'),
+        stroke: '#ff4d1c'
+      });
+
+      faces.sort((a, b) => b.z - a.z);
+
+      faces.forEach(f => {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        for (let i = 1; i < f.pts.length; i++) ctx.lineTo(f.pts[i].x, f.pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = f.fill;
+        ctx.fill();
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = wireframe ? 1 : 0.9;
+        ctx.stroke();
+      });
+
+      if (t < 0.15) {
+        const axTop = project(0, -halfH - 26, 0);
+        const axBot = project(0, halfH + 26, 0);
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(255, 77, 28, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(axTop.x, axTop.y);
+        ctx.lineTo(axBot.x, axBot.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (t > 0.88) {
+        const alphaFade = Math.min(1, (t - 0.88) / 0.12);
+        const halfW = Math.PI * R0;
+        const yDimTop = -halfH - 2 * R0 - 18;
+        const xDimRight = halfW + 20;
+        const sc = getBaseScale();
+        const fontSize = Math.max(10, Math.round(12 * Math.min(1.08, sc)));
+
+        ctx.save();
+        ctx.globalAlpha = alphaFade;
+
+        const wL1 = project(-halfW, -halfH, 0);
+        const wL2 = project(-halfW, yDimTop, 0);
+        const wR1 = project(halfW, -halfH, 0);
+        const wR2 = project(halfW, yDimTop, 0);
+        const wMid = project(0, yDimTop - 10, 0);
+
+        ctx.strokeStyle = 'rgba(244, 238, 228, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wL1.x, wL1.y); ctx.lineTo(wL2.x, wL2.y);
+        ctx.moveTo(wR1.x, wR1.y); ctx.lineTo(wR2.x, wR2.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f4eee4';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(wL2.x, wL2.y); ctx.lineTo(wR2.x, wR2.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ff4d1c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wL2.x - 4, wL2.y + 4); ctx.lineTo(wL2.x + 4, wL2.y - 4);
+        ctx.moveTo(wR2.x - 4, wR2.y + 4); ctx.lineTo(wR2.x + 4, wR2.y - 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f4eee4';
+        ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('2πR = 21,98 см', wMid.x, wMid.y);
+
+        const hT1 = project(halfW, -halfH, 0);
+        const hT2 = project(xDimRight, -halfH, 0);
+        const hB1 = project(halfW, halfH, 0);
+        const hB2 = project(xDimRight, halfH, 0);
+        const hMid = project(xDimRight + 10, 4, 0);
+
+        ctx.strokeStyle = 'rgba(244, 238, 228, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hT1.x, hT1.y); ctx.lineTo(hT2.x, hT2.y);
+        ctx.moveTo(hB1.x, hB1.y); ctx.lineTo(hB2.x, hB2.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f4eee4';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(hT2.x, hT2.y); ctx.lineTo(hB2.x, hB2.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ff4d1c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hT2.x - 4, hT2.y + 4); ctx.lineTo(hT2.x + 4, hT2.y - 4);
+        ctx.moveTo(hB2.x - 4, hB2.y + 4); ctx.lineTo(hB2.x + 4, hB2.y - 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#eab364';
+        ctx.textAlign = 'left';
+        ctx.fillText('h = 24 см', hMid.x, hMid.y);
+
+        const cCenter = project(0, halfH + R0, 0);
+        const cEdge = project(R0, halfH + R0, 0);
+        const cLabel = project(R0 + 16, halfH + R0 + 6, 0);
+        ctx.strokeStyle = '#f4eee4';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cCenter.x, cCenter.y);
+        ctx.lineTo(cEdge.x, cEdge.y);
+        ctx.lineTo(cLabel.x - 4, cLabel.y - 3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f4eee4';
+        ctx.fillText('R = 3,5 см', cLabel.x, cLabel.y);
+
+        const centerPt = project(0, 0, 0);
+        const bw = Math.min(136, Math.max(106, 136 * sc));
+        const bh = 26;
+        ctx.fillStyle = 'rgba(11, 10, 9, 0.9)';
+        ctx.strokeStyle = '#ff4d1c';
+        ctx.lineWidth = 1;
+        ctx.fillRect(centerPt.x - bw / 2, centerPt.y - bh / 2, bw, bh);
+        ctx.strokeRect(centerPt.x - bw / 2, centerPt.y - bh / 2, bw, bh);
+        ctx.fillStyle = '#eab364';
+        ctx.textAlign = 'center';
+        ctx.fillText('527,52 см²', centerPt.x, centerPt.y + 4);
+
+        ctx.restore();
+      }
+    }
+
+    function animate() {
+      unfoldT += (targetUnfold - unfoldT) * 0.085;
+      if (mode === 'net' && !isDragging) {
+        rotX += (0.08 - rotX) * 0.07;
+        rotY += (0 - rotY) * 0.07;
+      } else if (!isDragging) {
+        rotY += velY;
+        rotX = Math.max(-1.25, Math.min(1.25, rotX + velX));
+        velX *= 0.92;
+        velY = velY * 0.94 + 0.0042 * 0.06;
+      }
+      draw3D();
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('beforeprint', () => {
+      resizeCanvas();
+      draw3D();
+    });
+    animate();
+  </script>
+</body>
+</html>
